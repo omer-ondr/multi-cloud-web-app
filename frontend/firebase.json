@@ -1,0 +1,14 @@
+{
+  "hosting": {
+    "site": "REPLACED_BY_DEPLOY_WORKFLOW",
+    "public": "dist/frontend/browser",
+    "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [{ "source": "**", "destination": "/index.html" }],
+    "headers": [
+      {
+        "source": "/@(index.html|config.json)",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
+    ]
+  }
+}

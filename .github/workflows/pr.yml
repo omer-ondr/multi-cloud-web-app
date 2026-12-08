@@ -1,0 +1,138 @@
+name: PR checks
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write # GitHub OIDC token for Google Cloud and AWS
+  pull-requests: write # comment the Terraform plan on the PR
+
+# Repository *variables* (Settings > Secrets and variables > Actions > Variables).
+# None of these are secrets; cloud access uses OIDC.
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+  GCP_DEPLOYER_SA: ${{ vars.GCP_DEPLOYER_SA }}
+  GCP_STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+  AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+  AWS_STATE_BUCKET: ${{ vars.AWS_STATE_BUCKET }}
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+  TF_VAR_region: ${{ vars.GCP_REGION }}
+  TF_VAR_hosting_site_id: ${{ vars.FIREBASE_SITE_ID }}
+  TF_VAR_aws_account_id: ${{ vars.AWS_ACCOUNT_ID }}
+  TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+  TF_VAR_entra_tenant_id: ${{ vars.ENTRA_TENANT_ID }}
+  TF_VAR_entra_client_id: ${{ vars.ENTRA_CLIENT_ID }}
+  TF_VAR_gcp_state_bucket: ${{ vars.GCP_STATE_BUCKET }}
+
+jobs:
+  backend:
+    name: Backend tests (Spring Boot)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -f backend/pom.xml verify
+
+  lambda:
+    name: Lambda tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -f lambda/pom.xml verify
+
+  frontend:
+    name: Frontend build (Angular)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx ng build
+
+  secret-scan:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # scan the whole history
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  terraform:
+    name: Terraform fmt, validate and plan
+    runs-on: ubuntu-latest
+    # Skipped until the bootstrap is done and the repository variables are set.
+    if: vars.GCP_PROJECT_ID != '' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build Lambda package (needed by the AWS plan)
+        run: mvn -B -q -f lambda/pom.xml package -DskipTests
+
+      - uses: ./.github/actions/cloud-setup
+
+      - name: terraform fmt
+        run: terraform fmt -check -recursive infra
+
+      - name: Plan Google Cloud stack
+        run: |
+          terraform -chdir=infra/gcp validate
+          terraform -chdir=infra/gcp plan -input=false -no-color -lock=false -out=tfplan | tee gcp-plan.txt
+
+      - name: Plan AWS stack
+        run: |
+          terraform -chdir=infra/aws validate
+          terraform -chdir=infra/aws plan -input=false -no-color -lock=false -out=tfplan | tee aws-plan.txt
+
+      - name: Comment plan on the PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const summary = (file) => {
+              const text = fs.readFileSync(file, 'utf8');
+              const line = text.split('\n').find(l => l.startsWith('Plan:') || l.startsWith('No changes.')) || 'see logs';
+              const tail = text.length > 30000 ? text.slice(-30000) : text;
+              return { line, tail };
+            };
+            const gcp = summary('gcp-plan.txt');
+            const aws = summary('aws-plan.txt');
+            const body = [
+              '### Terraform plan',
+              `**Google Cloud:** ${gcp.line}`,
+              `**AWS:** ${aws.line}`,
+              '<details><summary>Google Cloud plan</summary>\n\n```\n' + gcp.tail + '\n```\n</details>',
+              '<details><summary>AWS plan</summary>\n\n```\n' + aws.tail + '\n```\n</details>',
+            ].join('\n\n');
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body,
+            });

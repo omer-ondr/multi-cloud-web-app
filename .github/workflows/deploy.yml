@@ -1,0 +1,112 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+  GCP_REGION: ${{ vars.GCP_REGION }}
+  GCP_WIF_PROVIDER: ${{ vars.GCP_WIF_PROVIDER }}
+  GCP_DEPLOYER_SA: ${{ vars.GCP_DEPLOYER_SA }}
+  GCP_STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+  AWS_DEPLOY_ROLE_ARN: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+  AWS_STATE_BUCKET: ${{ vars.AWS_STATE_BUCKET }}
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+  TF_VAR_region: ${{ vars.GCP_REGION }}
+  TF_VAR_hosting_site_id: ${{ vars.FIREBASE_SITE_ID }}
+  TF_VAR_aws_account_id: ${{ vars.AWS_ACCOUNT_ID }}
+  TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+  TF_VAR_entra_tenant_id: ${{ vars.ENTRA_TENANT_ID }}
+  TF_VAR_entra_client_id: ${{ vars.ENTRA_CLIENT_ID }}
+  TF_VAR_gcp_state_bucket: ${{ vars.GCP_STATE_BUCKET }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: vars.GCP_PROJECT_ID != '' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Build Lambda package
+        run: mvn -B -q -f lambda/pom.xml package -DskipTests
+
+      - uses: ./.github/actions/cloud-setup
+
+      # 1) Google Cloud infrastructure first: the AWS stack reads its outputs.
+      - name: Terraform apply (Google Cloud)
+        run: terraform -chdir=infra/gcp apply -input=false -auto-approve
+
+      - name: Read Google Cloud outputs
+        id: gcp
+        run: |
+          echo "api_url=$(terraform -chdir=infra/gcp output -raw api_url)" >> "$GITHUB_OUTPUT"
+          echo "service=$(terraform -chdir=infra/gcp output -raw api_service_name)" >> "$GITHUB_OUTPUT"
+          echo "repo=$(terraform -chdir=infra/gcp output -raw artifact_repository)" >> "$GITHUB_OUTPUT"
+          echo "site=$(terraform -chdir=infra/gcp output -raw hosting_site_id)" >> "$GITHUB_OUTPUT"
+
+      # 2) API image -> Artifact Registry -> Cloud Run
+      - name: Build and push API image
+        run: |
+          IMAGE="${{ steps.gcp.outputs.repo }}/api:${GITHUB_SHA}"
+          gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+          docker build -t "$IMAGE" backend
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy API to Cloud Run
+        run: |
+          gcloud run deploy "${{ steps.gcp.outputs.service }}" \
+            --image "$IMAGE" --region "$GCP_REGION" --project "$GCP_PROJECT_ID" --quiet
+
+      # 3) AWS infrastructure (bucket, Lambda, IAM, secret)
+      - name: Terraform apply (AWS)
+        run: terraform -chdir=infra/aws apply -input=false -auto-approve
+
+      # 4) Front end -> Firebase Hosting
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build front end
+        working-directory: frontend
+        run: |
+          npm ci
+          npx ng build
+          cat > dist/frontend/browser/config.json <<EOF
+          {
+            "apiBaseUrl": "${{ steps.gcp.outputs.api_url }}",
+            "entraTenantId": "${{ vars.ENTRA_TENANT_ID }}",
+            "entraClientId": "${{ vars.ENTRA_CLIENT_ID }}",
+            "apiScope": "api://${{ vars.ENTRA_CLIENT_ID }}/access_as_user",
+            "gaMeasurementId": "${{ vars.GA_MEASUREMENT_ID }}"
+          }
+          EOF
+
+      - name: Deploy to Firebase Hosting
+        working-directory: frontend
+        run: |
+          sed -i "s/REPLACED_BY_DEPLOY_WORKFLOW/${{ steps.gcp.outputs.site }}/" firebase.json
+          npx --yes firebase-tools@latest deploy --only hosting --project "$GCP_PROJECT_ID" --non-interactive
+
+      - name: Summary
+        run: |
+          echo "### Deployed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Front end: https://${{ steps.gcp.outputs.site }}.web.app" >> "$GITHUB_STEP_SUMMARY"
+          echo "- API: ${{ steps.gcp.outputs.api_url }}" >> "$GITHUB_STEP_SUMMARY"

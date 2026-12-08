@@ -1,0 +1,7 @@
+{
+  "apiBaseUrl": "http://localhost:8080",
+  "entraTenantId": "00000000-0000-0000-0000-000000000000",
+  "entraClientId": "00000000-0000-0000-0000-000000000000",
+  "apiScope": "api://00000000-0000-0000-0000-000000000000/access_as_user",
+  "gaMeasurementId": ""
+}

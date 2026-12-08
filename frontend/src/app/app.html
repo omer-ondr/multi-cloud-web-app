@@ -1,0 +1,74 @@
+<header class="topbar">
+  <h1>Cloud Gallery</h1>
+  @if (auth.account(); as account) {
+    <div class="user">
+      <span>{{ account.name || account.username }}</span>
+      <button class="secondary" (click)="logout()">Sign out</button>
+    </div>
+  }
+</header>
+
+<main>
+  @if (!ready()) {
+    <p class="muted">Loading…</p>
+  } @else if (!auth.account()) {
+    <section class="hero">
+      <h2>Your photo albums, on two clouds</h2>
+      <p class="muted">Sign in with your Microsoft account to create albums and upload photos.</p>
+      <button (click)="login()">Sign in with Microsoft</button>
+    </section>
+  } @else {
+    @if (error()) {
+      <p class="error">{{ error() }}</p>
+    }
+
+    <div class="layout">
+      <aside>
+        <form (ngSubmit)="createAlbum()" class="new-album">
+          <input name="albumName" [(ngModel)]="newAlbumName" placeholder="New album name" maxlength="80" />
+          <button type="submit" [disabled]="busy() || !newAlbumName.trim()">Create</button>
+        </form>
+        <ul class="albums">
+          @for (album of albums(); track album.id) {
+            <li [class.active]="selected()?.id === album.id" (click)="open(album)">
+              {{ album.name }}
+              <small>{{ album.createdAt | date: 'mediumDate' }}</small>
+            </li>
+          } @empty {
+            <li class="muted">No albums yet.</li>
+          }
+        </ul>
+      </aside>
+
+      <section class="photos">
+        @if (selected(); as album) {
+          <div class="photos-header">
+            <h2>{{ album.name }}</h2>
+            <label class="upload" [class.disabled]="busy()">
+              Upload photo
+              <input type="file" accept="image/jpeg,image/png" (change)="onFileSelected($event)" [disabled]="busy()" />
+            </label>
+          </div>
+          <div class="grid">
+            @for (photo of photos(); track photo.id) {
+              <figure>
+                @if (photo.thumbnailUrl) {
+                  <a [href]="photo.originalUrl" target="_blank" rel="noopener">
+                    <img [src]="photo.thumbnailUrl" [alt]="photo.fileName" />
+                  </a>
+                } @else {
+                  <div class="placeholder">Creating thumbnail…</div>
+                }
+                <figcaption>{{ photo.fileName }}</figcaption>
+              </figure>
+            } @empty {
+              <p class="muted">No photos in this album yet.</p>
+            }
+          </div>
+        } @else {
+          <p class="muted">Select or create an album.</p>
+        }
+      </section>
+    </div>
+  }
+</main>

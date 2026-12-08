@@ -1,0 +1,39 @@
+# ---- Secrets / local config: never commit ----
+.env
+.env.*
+*.tfvars
+!*.tfvars.example
+frontend/public/config.json
+*.pem
+*.key
+*credentials*.json
+*service-account*.json
+
+# ---- Terraform ----
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+tfplan
+*-plan.txt
+
+# ---- Java ----
+target/
+
+# ---- Node / Angular ----
+node_modules/
+dist/
+.angular/
+.firebase/
+firebase-debug.log
+
+# ---- IDE / OS ----
+.idea/
+.vscode/
+.claude/settings.local.json
+*.iml
+.DS_Store
+
+# ---- Course material (not published) ----
+project.txt

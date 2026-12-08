@@ -1,0 +1,35 @@
+name: Cloud setup
+description: Log in to Google Cloud and AWS with GitHub OIDC (no stored keys) and install Terraform
+
+runs:
+  using: composite
+  steps:
+    - name: Google Cloud login (Workload Identity Federation)
+      uses: google-github-actions/auth@v2
+      with:
+        workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
+        service_account: ${{ env.GCP_DEPLOYER_SA }}
+
+    - name: Install gcloud
+      uses: google-github-actions/setup-gcloud@v2
+
+    - name: AWS login (OIDC role)
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ env.AWS_DEPLOY_ROLE_ARN }}
+        aws-region: ${{ env.AWS_REGION }}
+        role-session-name: github-${{ github.run_id }}
+
+    - name: Install Terraform
+      uses: hashicorp/setup-terraform@v3
+      with:
+        terraform_version: 1.10.5
+        terraform_wrapper: false
+
+    - name: Terraform init (both stacks)
+      shell: bash
+      run: |
+        terraform -chdir=infra/gcp init -input=false -backend-config="bucket=${GCP_STATE_BUCKET}"
+        terraform -chdir=infra/aws init -input=false \
+          -backend-config="bucket=${AWS_STATE_BUCKET}" \
+          -backend-config="region=${AWS_REGION}"

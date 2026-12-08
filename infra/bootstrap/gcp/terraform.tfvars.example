@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+project_id         = "my-gcp-project-id"
+region             = "europe-west1"
+github_repo        = "omer-ondr/multi-cloud-web-app"
+state_bucket_name  = "my-gcp-project-id-tfstate"
+billing_account_id = "XXXXXX-XXXXXX-XXXXXX" # or "" to create the budget in the console
+budget_amount      = 5
+budget_currency    = "USD" # must match your billing account currency

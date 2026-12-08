@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+region            = "eu-central-1"
+github_repo       = "omer-ondr/multi-cloud-web-app"
+state_bucket_name = "cloud-gallery-tfstate-<your-account-id>"
+budget_email      = "you@example.com"
+budget_amount_usd = "5"
