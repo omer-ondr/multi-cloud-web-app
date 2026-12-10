@@ -94,6 +94,18 @@ export class App implements OnInit, OnDestroy {
     input.value = '';
   }
 
+  protected async deletePhoto(photo: Photo): Promise<void> {
+    const album = this.selected();
+    if (!album || !confirm(`Delete "${photo.fileName}"?`)) {
+      return;
+    }
+    await this.run(async () => {
+      await this.api.deletePhoto(album.id, photo.id);
+      this.analytics.event('delete_photo');
+      this.photos.update((list) => list.filter((p) => p.id !== photo.id));
+    });
+  }
+
   /** The thumbnail is produced asynchronously by the Lambda on AWS; poll until it is ready. */
   private startPolling(albumId: string): void {
     this.stopPolling();

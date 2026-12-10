@@ -60,6 +60,11 @@ export class ApiService {
     return photoId;
   }
 
+  /** Removes the photo: original and thumbnail on S3, record in Firestore. */
+  deletePhoto(albumId: string, photoId: string): Promise<void> {
+    return this.request<void>('DELETE', `/api/albums/${albumId}/photos/${photoId}`);
+  }
+
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     const token = await this.auth.getAccessToken();
     const response = await fetch(this.config.apiBaseUrl + path, {
@@ -72,6 +77,9 @@ export class ApiService {
     });
     if (!response.ok) {
       throw new Error(`${method} ${path} failed (${response.status})`);
+    }
+    if (response.status === 204) {
+      return undefined as T;
     }
     return (await response.json()) as T;
   }

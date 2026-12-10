@@ -14,6 +14,7 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -74,6 +75,26 @@ public class GalleryController {
         String key = StorageService.objectKey(ownerId, photoId, request.contentType());
         repository.createPhoto(photoId, ownerId, albumId, request.fileName(), key);
         return new UploadUrlResponse(photoId, storage.presignUpload(key, request.contentType()), request.contentType());
+    }
+
+    /**
+     * Removes the original and the thumbnail from S3 (AWS) and the record from Firestore (GCP).
+     * Unknown photos, photos of another album and albums of other users all answer 404,
+     * so the endpoint does not reveal what exists.
+     */
+    @DeleteMapping("/albums/{albumId}/photos/{photoId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deletePhoto(@AuthenticationPrincipal Jwt jwt,
+                            @PathVariable String albumId,
+                            @PathVariable String photoId) {
+        requireOwnAlbum(jwt, albumId);
+        String ownerId = userId(jwt);
+        PhotoDoc photo = repository.findPhoto(photoId)
+                .filter(p -> p.albumId().equals(albumId) && p.ownerId().equals(ownerId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Photo not found"));
+        // The thumbnail key is deterministic, so it is removed even if the Lambda has not reported back yet.
+        storage.deleteObjects(List.of(photo.objectKey(), StorageService.thumbnailKey(ownerId, photoId)));
+        repository.deletePhoto(photoId);
     }
 
     private Photo toPhoto(PhotoDoc p) {

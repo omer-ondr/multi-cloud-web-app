@@ -56,7 +56,23 @@ figure img, .placeholder {
   background: var(--hover);
 }
 .placeholder { display: grid; place-items: center; color: var(--muted); font-size: 0.85rem; }
-figcaption { font-size: 0.8rem; color: var(--muted); margin-top: 0.25rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+figcaption {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+figcaption span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+figcaption .delete {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+  background: transparent;
+  color: #9b1c1c;
+  border: 1px solid currentColor;
+}
+figcaption .delete:hover:not(:disabled) { background: #fde8e8; }
 
 .error { background: #fde8e8; color: #9b1c1c; padding: 0.6rem 0.9rem; border-radius: 6px; }
 .muted { color: var(--muted); }

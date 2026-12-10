@@ -68,6 +68,10 @@ flowchart LR
 6. The API verifies the signature with the same key (from Google Secret Manager) and marks the photo `READY`.
    The front end polls and shows the thumbnail.
 
+**Deleting a photo** (`DELETE /api/albums/{albumId}/photos/{photoId}`) works across both clouds as well:
+the API, again with the federated AWS role, deletes the original and the thumbnail from S3, then the
+record from Firestore. Only the album's owner can delete; anything else answers 404.
+
 ### Which component runs where, and why
 
 | Component | Cloud | Service | Why |
@@ -80,7 +84,7 @@ flowchart LR
 | Object storage | AWS | S3 (private, encrypted) | Presigned URLs give the browser one-object, time-limited access |
 | Serverless function | AWS | Lambda (Java 21), S3 trigger | Event-driven processing; always-free monthly requests |
 | Authentication | Microsoft | Entra ID | Required by the assignment; API validates v2.0 access tokens |
-| Analytics | Google | GA4 | `login`, `create_album`, `upload_photo` custom events |
+| Analytics | Google | GA4 | `login`, `create_album`, `upload_photo`, `delete_photo` custom events |
 
 ### Security notes
 
@@ -218,7 +222,7 @@ npm ci && npx ng serve
 ## What I would improve
 
 - Least-privilege custom roles for the deployer identities instead of broad managed roles.
-- Delete originals/thumbnails, image moderation, pagination.
+- Delete whole albums, image moderation, pagination.
 - Lambda callback authenticated with a Google ID token (AWS → GCP Workload Identity Federation) instead of HMAC.
 - Lambda SnapStart or a smaller runtime to cut cold starts; Spring Boot native image for Cloud Run.
 - Separate dev/prod workspaces and a manual approval step before production apply.
