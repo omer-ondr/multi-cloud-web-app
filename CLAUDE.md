@@ -55,10 +55,24 @@ Verified 2026-12-08 (Maven 3.9.16, Temurin JDK 21.0.13, Terraform 1.17.3):
   `C:\Users\omero\.jdks\jdk-21.0.13.1+2`, set per project via `.vscode/settings.json` (terminals) and
   `.claude/settings.local.json` (`env.JAVA_HOME`). Maven builds with Java 17 fail: "release version 21 not supported".
 - Maven and Terraform live in `C:\Users\omero\tools\` and are on the user PATH.
+- `gcloud` and `aws` CLI v2 installed with winget. A Claude session started before that install does not have
+  them on PATH: reload it from the Machine + User `Path` values first.
+
+## Cloud accounts (identifiers, not secrets)
+- GCP project `cloud-gallery-517120` (region europe-west1), billing currency TRY (budget 250 TRY).
+- AWS uses the new *projects* model: project `cloud-gallery` = account `684050227291`, Region locked to
+  `eu-north-1`. Log in with `aws login --region eu-north-1` (other Regions are refused). 302517304526 is the
+  management account: deploy nothing there.
 
 ## Remaining TODO
 - [x] Verify builds/validate (above) and fix
-- [ ] Bootstrap both clouds, set GitHub variables, Entra registration (docs/entra-setup.md), GA4 property
+- [x] Bootstrap both clouds (2026-12-10; local state in `infra/bootstrap/*/terraform.tfstate`, keep it)
+- [x] GitHub variables for both clouds + `FIREBASE_SITE_ID=omer-cloud-gallery`
+- [x] Entra registration (docs/entra-setup.md) → `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID` (2026-12-10).
+      Tenant issuer verified; the manifest's `requestedAccessTokenVersion: 2` is not verified yet
+      (a 401 from the API on first sign-in points there). Demo user lives in the tenant (`demo@…onmicrosoft.com`).
+- [x] GA4 property → `GA_MEASUREMENT_ID` (all 13 repository variables are set)
+- A merge to main now runs the full deploy.
 - [ ] First deploy via PR → merge; check Cloud Run → AWS federation and Lambda callback end to end
 - [ ] README: demo video link, cost screenshots
 - [ ] Record demo, then run the Destroy workflow

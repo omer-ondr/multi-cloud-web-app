@@ -31,7 +31,7 @@ variable "aws_account_id" {
 
 variable "aws_region" {
   type    = string
-  default = "eu-central-1"
+  default = "eu-north-1"
 }
 
 # ----- Microsoft Entra ID (not secrets) -----
