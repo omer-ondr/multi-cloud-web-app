@@ -217,6 +217,9 @@ npm ci && npx ng serve
 | AWS Secrets Manager | 1 secret | ~USD 0.40 / month, pro-rated (credits) |
 | **Total** | | **≈ USD 0 – 1** |
 
+All resources carry the same labels/tags on both clouds (`project=cloud-gallery`, `managed_by=terraform`,
+set once per provider with `default_labels` / `default_tags`), so each bill can be filtered by project.
+
 > **Actual cost screenshot:** _TODO: add GCP Billing and AWS Cost Explorer screenshots here._
 
 ## What I would improve
