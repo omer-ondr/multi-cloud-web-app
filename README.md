@@ -117,21 +117,30 @@ docs/entra-setup.md      Entra app registration steps
 ## How to deploy
 
 ### 0. Prerequisites
-- Google Cloud project with billing (free trial / credits), AWS account (Free plan), an Entra tenant.
-- Locally: `gcloud`, `aws` CLI, Terraform ≥ 1.10, Java 21 + Maven, Node 22.
-- **Create a budget alert (USD 5) on both accounts first** (the bootstrap also creates them).
+- A dedicated Google Cloud project with billing linked (free trial / credits), an AWS account (Free plan),
+  an Entra tenant.
+- On an AWS account that uses **projects**, create a project (e.g. `cloud-gallery`) and deploy into it.
+  Each project is its own AWS account with a fixed Region (here `eu-north-1`, Stockholm), and the CLI
+  signs in to it with `aws login --region <project region>`.
+- Locally: `gcloud`, `aws` CLI v2, Terraform ≥ 1.10, Java 21 + Maven, Node 22.
+- **Budget alerts on both accounts** are created by the bootstrap (GCP in the billing account's currency).
 
 ### 1. Bootstrap (once, from your machine)
 ```bash
+gcloud auth login && gcloud config set project <project-id>
 gcloud auth application-default login
+gcloud auth application-default set-quota-project <project-id>
+# A new project has these APIs off, and Terraform needs them to read the project at all:
+gcloud services enable cloudresourcemanager.googleapis.com serviceusage.googleapis.com
 cd infra/bootstrap/gcp && cp terraform.tfvars.example terraform.tfvars   # edit
 terraform init && terraform apply
 
-aws configure sso   # or aws configure
+aws login --region eu-north-1   # short-lived credentials, no access keys
 cd ../aws && cp terraform.tfvars.example terraform.tfvars                # edit
 terraform init && terraform apply
 ```
-The outputs are the values for the GitHub variables below.
+The outputs are the values for the GitHub variables below. The bootstrap state stays local
+(`infra/bootstrap/*/terraform.tfstate`, git-ignored): keep it, it is needed to remove these resources later.
 
 If `google_firebase_project` fails on the first deploy, open the Firebase console once,
 choose *Add project* → select the existing GCP project and accept the terms, then re-run.
@@ -151,7 +160,7 @@ Follow [docs/entra-setup.md](docs/entra-setup.md).
 | `GCP_STATE_BUCKET` | bootstrap/gcp output |
 | `FIREBASE_SITE_ID` | your choice, e.g. `omer-cloud-gallery` (becomes `<id>.web.app`) |
 | `AWS_ACCOUNT_ID` | bootstrap/aws output |
-| `AWS_REGION` | `eu-central-1` |
+| `AWS_REGION` | `eu-north-1` (the AWS project's Region) |
 | `AWS_DEPLOY_ROLE_ARN` | bootstrap/aws output |
 | `AWS_STATE_BUCKET` | bootstrap/aws output |
 | `ENTRA_TENANT_ID` | Entra registration |
@@ -182,6 +191,8 @@ npm ci && npx ng serve
 |---|---|
 | Terraform state buckets, GitHub OIDC/WIF identities, deployer roles | Chicken-and-egg: the pipeline needs them before it can run Terraform. They **are** Terraform code (`infra/bootstrap`) but applied once locally with local state. |
 | Budget alerts | Required *before* building anything; created by the bootstrap (or the console). |
+| Enabling the Cloud Resource Manager and Service Usage APIs | Terraform needs them to read the project before it can enable any API itself (one `gcloud services enable`). The bootstrap then manages them. |
+| GCP project and AWS project (`cloud-gallery`) | The containers everything else lives in; created in the consoles, deleted/closed at the end. |
 | Entra ID app registration | Lives in the Microsoft tenant, not in either of the two clouds; created in the portal (see docs). |
 | GA4 property and data stream | No Terraform provider for GA4 admin in common use; created in the GA console. |
 | Firebase terms acceptance (if needed) | One-time console step for a project's first Firebase use. |

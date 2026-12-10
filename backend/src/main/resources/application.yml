@@ -15,7 +15,7 @@ app:
     tenant-id: ${ENTRA_TENANT_ID:}
     client-id: ${ENTRA_CLIENT_ID:}
   aws:
-    region: ${AWS_REGION:eu-central-1}
+    region: ${AWS_REGION:eu-north-1}
     bucket: ${UPLOAD_BUCKET:}
     role-arn: ${AWS_ROLE_ARN:}
     web-identity-audience: ${AWS_WEB_IDENTITY_AUDIENCE:cloud-gallery-aws}

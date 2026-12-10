@@ -17,6 +17,7 @@ crash.log
 crash.*.log
 tfplan
 *-plan.txt
+*-apply.txt
 
 # ---- Java ----
 target/
