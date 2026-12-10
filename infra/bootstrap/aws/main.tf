@@ -26,6 +26,16 @@ variable "github_repo" {
   default = "omer-ondr/multi-cloud-web-app"
 }
 
+# GitHub issues OIDC tokens for this repository with the *immutable* subject format, which
+# carries the owner and repository ids: repo:<owner>@<owner id>/<repo>@<repo id>:<context>.
+# A repository deleted and re-created under the same name gets new ids, so it cannot assume the role.
+# Look it up with: gh api repos/<owner>/<repo>/actions/oidc/customization/sub  (sub_claim_prefix)
+variable "github_oidc_sub_prefix" {
+  type        = string
+  description = "sub_claim_prefix of the repository's GitHub OIDC tokens"
+  default     = "repo:omer-ondr@131186909/multi-cloud-web-app@1488213702"
+}
+
 variable "state_bucket_name" {
   type        = string
   description = "Globally unique name for the Terraform state bucket"
@@ -94,7 +104,7 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = ["repo:${var.github_repo}:*"]
+      values   = ["${var.github_oidc_sub_prefix}:*"]
     }
   }
 }
