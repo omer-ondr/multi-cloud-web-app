@@ -43,7 +43,10 @@
       <section class="photos">
         @if (selected(); as album) {
           <div class="photos-header">
-            <h2>{{ album.name }}</h2>
+            <h2>
+              {{ album.name }}
+              <span class="count">· {{ photos().length }} {{ photos().length === 1 ? 'photo' : 'photos' }}</span>
+            </h2>
             <label class="upload" [class.disabled]="busy()">
               Upload photo
               <input type="file" accept="image/jpeg,image/png" (change)="onFileSelected($event)" [disabled]="busy()" />
