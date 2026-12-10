@@ -31,6 +31,7 @@ main { padding: 1.5rem; max-width: 1100px; margin: 0 auto; }
 .albums small { color: var(--muted); font-weight: 400; }
 
 .photos-header { display: flex; justify-content: space-between; align-items: center; }
+.photos-header .count { font-size: 0.9rem; font-weight: 400; color: var(--muted); }
 .upload {
   background: var(--accent);
   color: white;
