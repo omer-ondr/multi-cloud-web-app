@@ -90,6 +90,10 @@ public class GalleryRepository {
         return doc.exists() ? Optional.of(toPhoto(doc)) : Optional.empty();
     }
 
+    public void deletePhoto(String photoId) {
+        await(db.collection("photos").document(photoId).delete());
+    }
+
     public void markThumbnailReady(String photoId, String thumbnailKey) {
         Map<String, Object> update = new HashMap<>();
         update.put("thumbnailKey", thumbnailKey);

@@ -59,7 +59,19 @@
                 } @else {
                   <div class="placeholder">Creating thumbnail…</div>
                 }
-                <figcaption>{{ photo.fileName }}</figcaption>
+                <figcaption>
+                  <span>{{ photo.fileName }}</span>
+                  <button
+                    class="delete"
+                    type="button"
+                    (click)="deletePhoto(photo)"
+                    [disabled]="busy()"
+                    [attr.aria-label]="'Delete ' + photo.fileName"
+                    title="Delete photo"
+                  >
+                    Delete
+                  </button>
+                </figcaption>
               </figure>
             } @empty {
               <p class="muted">No photos in this album yet.</p>
