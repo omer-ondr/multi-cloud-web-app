@@ -8,7 +8,7 @@ API on Google Cloud.
 The app is intentionally small: the focus is the cloud architecture, infrastructure
 as code and the delivery pipeline.
 
-> **Demo video:** _TODO: add link (YouTube unlisted / Google Drive)_
+> **Demo video:** _
 
 ---
 
@@ -232,5 +232,5 @@ set once per provider with `default_labels` / `default_tags`), so each bill can 
 
 ## Contribution
 
-Single-member project: **Ömer** designed the architecture and implemented the application,
+Single-member project: **Ömer Faruk Önder** designed the architecture and implemented the application,
 Terraform code, pipelines and documentation.
