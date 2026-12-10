@@ -38,3 +38,6 @@ firebase-debug.log
 
 # ---- Course material (not published) ----
 project.txt
+
+# ---- Local AI assistant notes (kept on this machine only) ----
+CLAUDE.md
