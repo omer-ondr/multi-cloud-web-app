@@ -76,3 +76,5 @@ figcaption .delete:hover:not(:disabled) { background: #fde8e8; }
 
 .error { background: #fde8e8; color: #9b1c1c; padding: 0.6rem 0.9rem; border-radius: 6px; }
 .muted { color: var(--muted); }
+
+.footer { text-align: center; color: var(--muted); font-size: 0.8rem; padding: 2rem 1rem 1.5rem; }

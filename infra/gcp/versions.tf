@@ -26,9 +26,21 @@ terraform {
 provider "google" {
   project = var.project_id
   region  = var.region
+
+  # Same labels as the AWS default_tags, so both bills can be filtered by project.
+  default_labels = {
+    project    = "cloud-gallery"
+    managed_by = "terraform"
+  }
 }
 
 provider "google-beta" {
   project = var.project_id
   region  = var.region
+
+  # Same labels as the AWS default_tags, so both bills can be filtered by project.
+  default_labels = {
+    project    = "cloud-gallery"
+    managed_by = "terraform"
+  }
 }
