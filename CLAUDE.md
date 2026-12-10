@@ -68,9 +68,11 @@ Verified 2026-12-08 (Maven 3.9.16, Temurin JDK 21.0.13, Terraform 1.17.3):
 - [x] Verify builds/validate (above) and fix
 - [x] Bootstrap both clouds (2026-12-10; local state in `infra/bootstrap/*/terraform.tfstate`, keep it)
 - [x] GitHub variables for both clouds + `FIREBASE_SITE_ID=omer-cloud-gallery`
-- [ ] Entra registration (docs/entra-setup.md) → `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID`
-- [ ] GA4 property → `GA_MEASUREMENT_ID`
-- Do not merge to main before Entra/GA vars exist: with the cloud vars set, a merge runs the full deploy.
+- [x] Entra registration (docs/entra-setup.md) → `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID` (2026-12-10).
+      Tenant issuer verified; the manifest's `requestedAccessTokenVersion: 2` is not verified yet
+      (a 401 from the API on first sign-in points there). Demo user lives in the tenant (`demo@…onmicrosoft.com`).
+- [x] GA4 property → `GA_MEASUREMENT_ID` (all 13 repository variables are set)
+- A merge to main now runs the full deploy.
 - [ ] First deploy via PR → merge; check Cloud Run → AWS federation and Lambda callback end to end
 - [ ] README: demo video link, cost screenshots
 - [ ] Record demo, then run the Destroy workflow
