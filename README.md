@@ -8,7 +8,7 @@ API on Google Cloud.
 The app is intentionally small: the focus is the cloud architecture, infrastructure
 as code and the delivery pipeline.
 
-> **Demo video:** _
+> **Demo video:** https://youtu.be/6SCC53RxDFA (4:23)
 
 ---
 
@@ -220,7 +220,16 @@ npm ci && npx ng serve
 All resources carry the same labels/tags on both clouds (`project=cloud-gallery`, `managed_by=terraform`,
 set once per provider with `default_labels` / `default_tags`), so each bill can be filtered by project.
 
-> **Actual cost screenshot:** _TODO: add GCP Billing and AWS Cost Explorer screenshots here._
+### Actual cost (1–13 December 2026, whole development and demo period)
+
+| Cloud | Usage cost | Paid |
+|---|---|---|
+| Google Cloud | TRY 0.39 | TRY 0.00 (covered by free-trial credit) |
+| AWS | USD 0.03 | USD 0.03 |
+
+![Google Cloud billing overview](docs/images/google_cloud_cost.png)
+
+![AWS Cost Explorer](docs/images/aws_cost.png)
 
 ## What I would improve
 
