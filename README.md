@@ -8,7 +8,7 @@ API on Google Cloud.
 The app is intentionally small: the focus is the cloud architecture, infrastructure
 as code and the delivery pipeline.
 
-> **Demo video:** https://youtu.be/6SCC53RxDFA (4:23)
+> **Demo video:** https://youtu.be/6SCC53RxDFA
 
 ---
 
